@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3As Complex — Maintenance Management</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --blue-50: #EFF6FF; --blue-100: #DBEAFE; --blue-500: #3B82F6; --blue-600: #2563EB; --blue-700: #1D4ED8; --blue-900: #1E3A8A;
+    --green-50: #F0FDF4; --green-100: #DCFCE7; --green-500: #22C55E; --green-600: #16A34A; --green-700: #15803D;
+    --amber-50: #FFFBEB; --amber-100: #FEF3C7; --amber-500: #F59E0B; --amber-600: #D97706;
+    --red-50: #FEF2F2; --red-100: #FEE2E2; --red-500: #EF4444; --red-600: #DC2626;
+    --purple-50: #FAF5FF; --purple-100: #EDE9FE; --purple-500: #8B5CF6; --purple-600: #7C3AED;
+    --slate-50: #F8FAFC; --slate-100: #F1F5F9; --slate-200: #E2E8F0; --slate-300: #CBD5E1;
+    --slate-400: #94A3B8; --slate-500: #64748B; --slate-600: #475569; --slate-700: #334155;
+    --slate-800: #1E293B; --slate-900: #0F172A;
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #0F172A;
+    --text-2: #475569;
+    --text-3: #94A3B8;
+    --accent: #2563EB;
+    --accent-hover: #1D4ED8;
+    --radius: 10px;
+    --font: 'Inter', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 14px; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+  /* ── Layout ── */
+  .shell { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar { width: 240px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .main { flex: 1; overflow-y: auto; }
+
+  /* ── Topbar ── */
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  .topbar-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .notif-btn { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border); background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-2); position: relative; transition: background .15s; }
+  .notif-btn:hover { background: var(--slate-100); }
+  .notif-dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; background: var(--red-500); border-radius: 50%; border: 1.5px solid white; }
+  .role-switcher { display: flex; gap: 4px; background: var(--slate-100); border-radius: 8px; padding: 3px; }
+  .role-btn { padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; border: none; cursor: pointer; color: var(--text-2); background: none; transition: all .15s; white-space: nowrap; }
+  .role-btn.active { background: white; color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+
+  /* ── Sidebar ── */
+  .brand { padding: 18px 16px 14px; border-bottom: 1px solid var(--border); }
+  .brand-logo { display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 36px; height: 36px; background: var(--blue-600); border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .brand-icon svg { width: 18px; height: 18px; fill: white; }
+  .brand-name { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .brand-sub { font-size: 11px; color: var(--text-3); }
+
+  .user-card { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .user-inner { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+  .av-blue { background: var(--blue-100); color: var(--blue-700); }
+  .av-amber { background: var(--amber-100); color: var(--amber-600); }
+  .av-purple { background: var(--purple-100); color: var(--purple-600); }
+  .user-info-name { font-size: 13px; font-weight: 600; }
+  .user-info-role { font-size: 11px; color: var(--text-3); }
+
+  .nav-section { padding: 8px 8px 0; }
+  .nav-label { font-size: 10px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; padding: 0 8px 4px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; transition: all .12s; margin-bottom: 1px; border: none; background: none; width: 100%; text-align: left; }
+  .nav-item:hover { background: var(--slate-100); color: var(--text); }
+  .nav-item.active { background: var(--blue-50); color: var(--blue-600); }
+  .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: .7; }
+  .nav-item.active svg { opacity: 1; }
+  .nav-badge { margin-left: auto; background: var(--red-500); color: white; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 10px; }
+  .nav-badge-blue { background: var(--blue-500); }
+
+  /* ── Page content ── */
+  .page { display: none; padding: 24px; animation: fadeUp .2s ease; }
+  .page.active { display: block; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .page-header { margin-bottom: 24px; }
+  .page-heading { font-size: 22px; font-weight: 700; color: var(--text); }
+  .page-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+
+  /* ── Cards ── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .card + .card { margin-top: 12px; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; line-height: 1.5; }
+
+  /* ── Stat grid ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .stat-n { font-size: 26px; font-weight: 700; line-height: 1; }
+  .stat-l { font-size: 11px; color: var(--text-3); font-weight: 500; margin-top: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .stat-chg { font-size: 11px; margin-top: 6px; font-weight: 500; }
+  .chg-up { color: var(--green-600); }
+  .chg-dn { color: var(--red-500); }
+  .c-blue { color: var(--blue-600); }
+  .c-green { color: var(--green-600); }
+  .c-amber { color: var(--amber-600); }
+  .c-red { color: var(--red-500); }
+  .c-purple { color: var(--purple-600); }
+
+  /* ── Badges ── */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .b-green { background: var(--green-100); color: var(--green-700); }
+  .b-amber { background: var(--amber-100); color: var(--amber-600); }
+  .b-red { background: var(--red-100); color: var(--red-600); }
+  .b-blue { background: var(--blue-100); color: var(--blue-700); }
+  .b-purple { background: var(--purple-100); color: var(--purple-600); }
+  .b-gray { background: var(--slate-100); color: var(--slate-600); }
+
+  /* ── Buttons ── */
+  .btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: all .15s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { background: var(--slate-100); color: var(--text-2); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--slate-200); color: var(--text); }
+  .btn-success { background: var(--green-600); color: white; }
+  .btn-success:hover { background: var(--green-700); }
+  .btn-danger { background: var(--red-500); color: white; }
+  .btn-danger:hover { background: var(--red-600); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-xs { padding: 4px 10px; font-size: 11px; }
+  .btn-full { width: 100%; justify-content: center; }
+
+  /* ── Form elements ── */
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 5px; display: block; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font-family: var(--font); font-size: 13px; color: var(--text); background: var(--surface);
+    transition: border-color .15s; outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .form-textarea { min-height: 80px; resize: vertical; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  /* ── Tables ── */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { background: var(--slate-50); padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--border); }
+  tbody td { padding: 12px 14px; border-bottom: 1px solid var(--slate-100); color: var(--text-2); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--slate-50); }
+  .td-name { font-weight: 500; color: var(--text); }
+
+  /* ── Toast ── */
+  #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; min-width: 280px; max-width: 340px; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 12px rgba(0,0,0,.1); animation: slideIn .25s ease; font-size: 13px; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+  .toast-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .toast-success .toast-icon { background: var(--green-100); color: var(--green-600); }
+  .toast-warning .toast-icon { background: var(--amber-100); color: var(--amber-600); }
+  .toast-error .toast-icon { background: var(--red-100); color: var(--red-600); }
+  .toast-info .toast-icon { background: var(--blue-100); color: var(--blue-600); }
+  .toast-msg { flex: 1; font-weight: 500; color: var(--text); }
+  .toast-sub { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+  .toast-close { background: none; border: none; cursor: pointer; color: var(--text-3); font-size: 16px; line-height: 1; padding: 0; pointer-events: all; }
+
+  /* ── Progress bar ── */
+  .progress { height: 8px; background: var(--slate-100); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width .6s ease; }
+  .pf-blue { background: var(--blue-500); }
+  .pf-green { background: var(--green-500); }
+  .pf-amber { background: var(--amber-500); }
+  .pf-red { background: var(--red-500); }
+
+  /* ── Timeline ── */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tl-item { display: flex; gap: 14px; padding: 10px 0; position: relative; }
+  .tl-item:not(:last-child)::before { content: ''; position: absolute; left: 11px; top: 32px; bottom: -4px; width: 2px; background: var(--slate-200); }
+  .tl-dot { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; font-size: 11px; }
+  .tl-content { flex: 1; }
+  .tl-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .tl-desc { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .tl-time { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+  /* ── Step flow ── */
+  .step-flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; }
+  .step { padding: 6px 14px; font-size: 11px; font-weight: 600; border: 1px solid var(--border); background: var(--slate-50); color: var(--text-3); position: relative; }
+  .step:first-child { border-radius: 20px 0 0 20px; }
+  .step:last-child { border-radius: 0 20px 20px 0; }
+  .step:not(:first-child) { border-left: none; }
+  .step.s-done { background: var(--green-50); color: var(--green-700); border-color: var(--green-200); }
+  .step.s-current { background: var(--blue-50); color: var(--blue-700); border-color: var(--blue-200); }
+
+  /* ── QR placeholder ── */
+  .qr-svg { display: block; width: 96px; height: 96px; }
+
+  /* ── Upload zone ── */
+  .upload-zone { border: 2px dashed var(--border); border-radius: 10px; padding: 24px; text-align: center; cursor: pointer; transition: all .15s; }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: var(--blue-50); }
+  .upload-zone.uploaded { border-color: var(--green-500); border-style: solid; background: var(--green-50); }
+  .upload-icon { font-size: 28px; margin-bottom: 6px; }
+  .upload-text { font-size: 13px; color: var(--text-2); }
+
+  /* ── Bill card special ── */
+  .bill-hero { background: linear-gradient(135deg, var(--blue-600), var(--blue-900)); color: white; border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .bill-hero-label { font-size: 11px; opacity: .7; text-transform: uppercase; letter-spacing: .06em; }
+  .bill-hero-amount { font-size: 36px; font-weight: 700; margin: 4px 0; }
+  .bill-hero-unit { font-size: 13px; opacity: .8; }
+
+  /* ── Chart bar ── */
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 90px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; transition: height .4s ease; }
+  .bar-lbl { font-size: 10px; color: var(--text-3); }
+  .bar-val { font-size: 10px; font-weight: 600; color: var(--text-2); }
+
+  /* ── Divider ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+  /* ── Formula box ── */
+  .formula { background: var(--slate-900); color: #7DD3FC; border-radius: 8px; padding: 12px 16px; font-family: var(--mono); font-size: 12px; line-height: 1.8; }
+  .formula span { color: #F0ABFC; }
+  .formula b { color: #6EE7B7; }
+
+  /* ── Notification panel ── */
+  .notif-panel { position: absolute; right: 16px; top: 54px; width: 320px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 100; display: none; }
+  .notif-panel.open { display: block; animation: fadeUp .15s ease; }
+  .notif-panel-head { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .notif-item { padding: 12px 16px; border-bottom: 1px solid var(--slate-100); display: flex; gap: 10px; cursor: pointer; }
+  .notif-item:hover { background: var(--slate-50); }
+  .notif-item:last-child { border-bottom: none; }
+  .notif-bullet { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+  .notif-text { font-size: 12px; color: var(--text); line-height: 1.5; }
+  .notif-meta { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+  /* ── Confirm modal ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 200; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; animation: fadeModal .15s ease; }
+  @keyframes fadeModal { from { opacity: 0; } to { opacity: 1; } }
+  .modal { background: var(--surface); border-radius: 14px; padding: 24px; width: 380px; max-width: 90vw; }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .modal-desc { font-size: 13px; color: var(--text-2); margin-bottom: 20px; line-height: 1.5; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* ── Misc ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .mt-4 { margin-top: 4px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-20 { margin-top: 20px; }
+  .mb-8 { margin-bottom: 8px; }
+  .mb-12 { margin-bottom: 12px; }
+  .mb-16 { margin-bottom: 16px; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+  .flex-center { display: flex; align-items: center; gap: 8px; }
+  .text-muted { color: var(--text-3); font-size: 12px; }
+  .text-sm { font-size: 12px; color: var(--text-2); }
+  .font-mono { font-family: var(--mono); font-size: 12px; }
+  .section-title { font-size: 12px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 12px; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hover-row td { cursor: pointer; }
+  .selected-row td { background: var(--blue-50) !important; }
+
+  /* ── Sidebar scroll ── */
+  .nav-scroll { flex: 1; overflow-y: auto; padding-bottom: 12px; }
+
+  /* ── Priority dots ── */
+  .p-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+  .p-high { background: var(--red-500); }
+  .p-medium { background: var(--amber-500); }
+  .p-low { background: var(--green-500); }
+
+  /* ── Settings ── */
+  .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-info { flex: 1; }
+  .setting-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .setting-desc { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+
+  /* ── Toggle ── */
+  .toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-track { position: absolute; inset: 0; background: var(--slate-200); border-radius: 22px; cursor: pointer; transition: .2s; }
+  .toggle input:checked + .toggle-track { background: var(--blue-600); }
+  .toggle-thumb { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: white; border-radius: 50%; transition: .2s; }
+  .toggle input:checked ~ .toggle-thumb { transform: translateX(18px); }
+
+  @media (max-width: 900px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+    .three-col { grid-template-columns: 1fr 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .form-row-3 { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .topbar { padding: 0 14px; }
+    .role-switcher { display: none; }
+    .topbar-hamburger { display: flex !important; }
+    .bottom-nav { display: flex !important; }
+    .main { padding-bottom: 64px; }
+    .page { padding: 16px 14px; }
+    .admin-stat-row { grid-template-columns: repeat(2,1fr); }
+    .login-left { display: none; }
+    .login-right { width: 100%; padding: 32px 24px; }
+    .stat-grid { grid-template-columns: repeat(2,1fr); }
+  }
+
+  /* ── Hamburger button (mobile only) ── */
+  .topbar-hamburger {
+    display: none; width: 36px; height: 36px; border-radius: 8px;
+    border: 1px solid var(--border); background: none; cursor: pointer;
+    align-items: center; justify-content: center; color: var(--text-2); flex-shrink: 0;
+  }
+
+  /* ── Mobile drawer ── */
+  .mobile-drawer-overlay {
+    display: none; position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,.4); backdrop-filter: blur(2px);
+  }
+  .mobile-drawer-overlay.open { display: block; animation: fadeModal .2s ease; }
+  .mobile-drawer {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 280px; z-index: 501;
+    background: var(--surface); display: flex; flex-direction: column;
+    transform: translateX(-100%); transition: transform .25s cubic-bezier(.4,0,.2,1);
+    box-shadow: 4px 0 24px rgba(0,0,0,.15);
+  }
+  .mobile-drawer.open { transform: translateX(0); }
+  .mobile-drawer-head {
+    padding: 20px 16px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .drawer-close {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+    background: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: var(--text-3); font-size: 18px;
+  }
+  .drawer-user { display: flex; align-items: center; gap: 10px; }
+  .drawer-nav { flex: 1; overflow-y: auto; padding: 8px 8px; }
+  .drawer-footer {
+    padding: 12px 8px; border-top: 1px solid var(--border);
+  }
+  .drawer-logout {
+    display: flex; align-items: center; gap: 10px; padding: 10px 10px;
+    border-radius: 8px; color: var(--red-600); font-size: 13px; font-weight: 500;
+    cursor: pointer; border: none; background: none; width: 100%; text-align: left;
+    transition: background .12s;
+  }
+  .drawer-logout:hover { background: var(--red-50); }
+  .drawer-logout svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* ── Bottom tab navigation ── */
+  .bottom-nav {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 6px 0 max(6px, env(safe-area-inset-bottom));
+    height: 64px;
+  }
+  .bottom-nav-inner { display: flex; justify-content: space-around; align-items: center; height: 100%; }
+  .bn-item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 4px 12px; border: none; background: none; cursor: pointer;
+    color: var(--text-3); font-size: 10px; font-weight: 500; border-radius: 8px;
+    transition: color .12s; min-width: 52px; position: relative;
+  }
+  .bn-item svg { width: 20px; height: 20px; }
+  .bn-item.active { color: var(--accent); }
+  .bn-item.active svg { stroke: var(--accent); }
+  .bn-badge {
+    position: absolute; top: 2px; right: 10px;
+    background: var(--red-500); color: white; border-radius: 10px;
+    font-size: 9px; font-weight: 700; padding: 1px 5px; border: 1.5px solid white;
+  }
+
+  /* ── Sidebar logout button ── */
+  .sidebar-logout {
+    display: flex; align-items: center; gap: 10px; padding: 10px 10px; margin: 8px;
+    border-radius: 8px; color: var(--red-600); font-size: 13px; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--red-100); background: var(--red-50);
+    width: calc(100% - 16px); text-align: left; transition: background .12s;
+  }
+  .sidebar-logout:hover { background: var(--red-100); }
+  .sidebar-logout svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* ── Login screen ── */
+  #login-screen {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; min-height: 100vh;
+    background: var(--slate-900);
+  }
+  .login-left {
+    flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: 48px; position: relative; overflow: hidden;
+    background: linear-gradient(145deg, #0F172A 0%, #1E3A8A 60%, #1D4ED8 100%);
+  }
+  .login-left-bg {
+    position: absolute; inset: 0; opacity: .06;
+    background-image: repeating-linear-gradient(0deg, transparent, transparent 40px, #fff 40px, #fff 41px),
+                      repeating-linear-gradient(90deg, transparent, transparent 40px, #fff 40px, #fff 41px);
+  }
+  .login-left-content { position: relative; z-index: 1; max-width: 360px; text-align: center; }
+  .login-brand-icon {
+    width: 64px; height: 64px; background: rgba(255,255,255,.12); border: 1.5px solid rgba(255,255,255,.2);
+    border-radius: 18px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;
+    backdrop-filter: blur(8px);
+  }
+  .login-brand-icon svg { width: 32px; height: 32px; fill: white; }
+  .login-tagline { font-size: 28px; font-weight: 700; color: white; line-height: 1.25; margin-bottom: 10px; }
+  .login-desc { font-size: 14px; color: rgba(255,255,255,.6); line-height: 1.6; margin-bottom: 32px; }
+  .login-features { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+  .login-feature { display: flex; align-items: center; gap: 12px; }
+  .lf-icon { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .lf-text { font-size: 13px; color: rgba(255,255,255,.75); }
+
+  .login-right {
+    width: 440px; flex-shrink: 0; background: var(--surface);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: 48px 40px;
+  }
+  .login-form-wrap { width: 100%; max-width: 340px; }
+  .login-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .login-subtitle { font-size: 13px; color: var(--text-3); margin-bottom: 28px; }
+
+  .login-step { display: none; }
+  .login-step.active { display: block; animation: fadeUp .2s ease; }
+
+  .demo-cards { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .demo-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: all .15s; }
+  .demo-card:hover { border-color: var(--accent); background: var(--blue-50); }
+  .demo-card-av { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .demo-card-info { flex: 1; }
+  .demo-card-name { font-size: 12px; font-weight: 600; color: var(--text); }
+  .demo-card-role { font-size: 11px; color: var(--text-3); }
+  .demo-card-arrow { color: var(--text-3); font-size: 16px; }
+
+  .otp-row { display: flex; gap: 10px; justify-content: center; margin: 16px 0; }
+  .otp-box {
+    width: 48px; height: 52px; text-align: center; font-size: 20px; font-weight: 700;
+    border: 1.5px solid var(--border); border-radius: 10px; outline: none;
+    font-family: var(--mono); color: var(--text); transition: border-color .15s;
+    background: var(--slate-50);
+  }
+  .otp-box:focus { border-color: var(--accent); background: var(--blue-50); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .otp-box.filled { border-color: var(--green-500); color: var(--green-700); background: var(--green-50); }
+
+  .pw-input-wrap { position: relative; }
+  .pw-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-3); font-size: 16px; }
+  .login-back { background: none; border: none; color: var(--text-3); font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; margin-bottom: 20px; padding: 0; }
+  .login-back:hover { color: var(--text); }
+  .login-error { background: var(--red-50); border: 1px solid var(--red-100); border-radius: 8px; padding: 10px 12px; font-size: 12px; color: var(--red-600); margin-bottom: 12px; display: none; }
+  .login-error.show { display: block; animation: fadeUp .15s ease; }
+  .resend-timer { font-size: 12px; color: var(--text-3); text-align: center; margin-top: 12px; }
+  .resend-link { color: var(--accent); cursor: pointer; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<!-- ═══════════════ LOGIN SCREEN ═══════════════ -->
+<div id="login-screen">
+  <div class="login-left">
+    <div class="login-left-bg"></div>
+    <div class="login-left-content">
+      <div class="login-brand-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+      </div>
+      <div class="login-tagline">3As Complex<br>Maintenance System</div>
+      <div class="login-desc">A complete platform for billing, payments, complaints, and notices — for residents and society staff.</div>
+      <div class="login-features">
+        <div class="login-feature"><div class="lf-icon">💳</div><div class="lf-text">Automated monthly bills with penalty calculation</div></div>
+        <div class="login-feature"><div class="lf-icon">📸</div><div class="lf-text">Upload payment proof for quick management verification</div></div>
+        <div class="login-feature"><div class="lf-icon">🔧</div><div class="lf-text">Raise and track maintenance complaints in real time</div></div>
+        <div class="login-feature"><div class="lf-icon">📢</div><div class="lf-text">Society-wide notices with Firebase push notifications</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-right">
+    <div class="login-form-wrap">
+
+      <!-- Step 1: Mobile -->
+      <div class="login-step active" id="ls-mobile">
+        <div class="login-title">Sign in</div>
+        <div class="login-subtitle">Enter your registered mobile number to continue</div>
+        <div class="login-error" id="mobile-error">No account found with this number. Try a demo account below.</div>
+        <div class="form-group">
+          <label class="form-label">Mobile number</label>
+          <div style="display:flex;gap:8px">
+            <div style="padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-2);background:var(--slate-50);white-space:nowrap;flex-shrink:0">🇮🇳 +91</div>
+            <input type="tel" class="form-input" id="mobile-input" placeholder="98765 43210" maxlength="10"
+              oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter')nextToPassword()">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="nextToPassword()" style="margin-bottom:20px">Continue →</button>
+        <div style="position:relative;text-align:center;margin-bottom:20px">
+          <hr style="border:none;border-top:1px solid var(--border)">
+          <span style="position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:white;padding:0 12px;font-size:12px;color:var(--text-3)">or sign in as</span>
+        </div>
+        <div class="demo-cards">
+          <div style="font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px">Demo accounts</div>
+          <div class="demo-card" onclick="quickLogin('resident')">
+            <div class="demo-card-av" style="background:var(--blue-100);color:var(--blue-700)">RK</div>
+            <div class="demo-card-info">
+              <div class="demo-card-name">Rajesh Kumar</div>
+              <div class="demo-card-role">Resident · Unit 4B · 98765 43210</div>
+            </div>
+            <div class="demo-card-arrow">›</div>
+          </div>
+          <div class="demo-card" onclick="quickLogin('mgmt')">
+            <div class="demo-card-av" style="background:var(--amber-100);color:var(--amber-600)">PM</div>
+            <div class="demo-card-info">
+              <div class="demo-card-name">Priya Menon</div>
+              <div class="demo-card-role">Management · 87654 32109</div>
+            </div>
+            <div class="demo-card-arrow">›</div>
+          </div>
+          <div class="demo-card" onclick="quickLogin('admin')">
+            <div class="demo-card-av" style="background:var(--purple-100);color:var(--purple-600)">SA</div>
+            <div class="demo-card-info">
+              <div class="demo-card-name">Suresh Admin</div>
+              <div class="demo-card-role">Administrator · 76543 21098</div>
+            </div>
+            <div class="demo-card-arrow">›</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Password -->
+      <div class="login-step" id="ls-password">
+        <button class="login-back" onclick="goLoginStep('ls-mobile')">← Back</button>
+        <div class="login-title">Welcome back</div>
+        <div class="login-subtitle" id="pw-subtitle">Enter your password to continue</div>
+        <div class="login-error" id="pw-error">Incorrect password. Use <strong>demo1234</strong> or reset via OTP.</div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="pw-input-wrap">
+            <input type="password" class="form-input" id="pw-input" placeholder="Enter your password"
+              onkeydown="if(event.key==='Enter')doLogin()" style="padding-right:42px">
+            <button class="pw-toggle" onclick="togglePW()">👁</button>
+          </div>
+        </div>
+        <div style="text-align:right;margin-bottom:16px">
+          <span style="font-size:12px;color:var(--accent);cursor:pointer;font-weight:500" onclick="goLoginStep('ls-otp')">Forgot password? Reset via OTP →</span>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="doLogin()">Sign in</button>
+        <div style="margin-top:16px;background:var(--slate-50);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12px;color:var(--text-3)">
+          💡 Demo password: <span style="font-family:var(--mono);font-weight:600;color:var(--text-2)">demo1234</span>
+        </div>
+      </div>
+
+      <!-- Step 3: OTP -->
+      <div class="login-step" id="ls-otp">
+        <button class="login-back" onclick="goLoginStep('ls-password')">← Back</button>
+        <div class="login-title">Verify OTP</div>
+        <div class="login-subtitle" id="otp-subtitle">We've sent a 4-digit code to your number</div>
+        <div class="login-error" id="otp-error">Incorrect OTP. Demo OTP is <strong>1234</strong>.</div>
+        <div class="otp-row">
+          <input class="otp-box" id="otp1" maxlength="1" type="tel" oninput="otpNext(this,'otp2')" onkeydown="otpKey(event,this,null,'otp2')">
+          <input class="otp-box" id="otp2" maxlength="1" type="tel" oninput="otpNext(this,'otp3')" onkeydown="otpKey(event,this,'otp1','otp3')">
+          <input class="otp-box" id="otp3" maxlength="1" type="tel" oninput="otpNext(this,'otp4')" onkeydown="otpKey(event,this,'otp2','otp4')">
+          <input class="otp-box" id="otp4" maxlength="1" type="tel" oninput="otpNext(this,null)" onkeydown="otpKey(event,this,'otp3',null)">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="verifyOTP()">Verify OTP</button>
+        <div class="resend-timer" id="resend-area">Resend code in <span id="otp-timer">30</span>s</div>
+        <div style="margin-top:14px;background:var(--amber-50);border:1px solid var(--amber-100);border-radius:8px;padding:12px;font-size:12px;color:var(--amber-700)">
+          💡 Demo OTP: <span style="font-family:var(--mono);font-weight:700;font-size:15px">1234</span>
+        </div>
+      </div>
+
+      <!-- Step 4: New password after OTP -->
+      <div class="login-step" id="ls-newpw">
+        <div class="login-title">Set new password</div>
+        <div class="login-subtitle">OTP verified ✓ — choose a strong new password</div>
+        <div class="form-group">
+          <label class="form-label">New password</label>
+          <input type="password" class="form-input" id="newpw1" placeholder="Minimum 8 characters">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm password</label>
+          <input type="password" class="form-input" id="newpw2" placeholder="Repeat new password">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="setNewPassword()">Update &amp; sign in</button>
+      </div>
+
+      <!-- Step 5: Loading -->
+      <div class="login-step" id="ls-loading" style="text-align:center;padding:24px 0">
+        <div style="font-size:48px;margin-bottom:14px" id="login-anim">🔐</div>
+        <div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:6px" id="login-loading-msg">Signing you in…</div>
+        <div style="font-size:13px;color:var(--text-3);margin-bottom:20px" id="login-loading-sub">Verifying credentials</div>
+        <div style="height:4px;background:var(--slate-100);border-radius:2px;overflow:hidden">
+          <div id="login-progress-bar" style="height:100%;background:var(--blue-500);border-radius:2px;width:0%;transition:width .5s ease"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="notif-panel" id="notif-panel">
+  <div class="notif-panel-head">
+    Notifications
+    <button onclick="markAllRead()" class="btn btn-xs btn-secondary">Mark all read</button>
+  </div>
+  <div class="notif-item">
+    <div class="notif-bullet" style="background:var(--red-500)"></div>
+    <div><div class="notif-text">Bill generated for June 2025 — ₹2,450 due by June 10</div><div class="notif-meta">3 days ago</div></div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-bullet" style="background:var(--blue-500)"></div>
+    <div><div class="notif-text">AGM notice published — June 28 at 6 PM</div><div class="notif-meta">5 days ago</div></div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-bullet" style="background:var(--green-500)"></div>
+    <div><div class="notif-text">May 2025 payment verified by Management</div><div class="notif-meta">12 days ago</div></div>
+  </div>
+  <div class="notif-item">
+    <div class="notif-bullet" style="background:var(--amber-500)"></div>
+    <div><div class="notif-text">Complaint #CMP-038 assigned to plumbing team</div><div class="notif-meta">7 days ago</div></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Confirm action</div>
+    <div class="modal-desc" id="modal-desc">Are you sure?</div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modal-confirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="shell" id="main-shell" style="display:none">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">3As Complex</div>
+          <div class="brand-sub">Maintenance System</div>
+        </div>
+      </div>
+    </div>
+    <div class="user-card">
+      <div class="user-inner">
+        <div class="avatar" id="sidebar-av" style="background:var(--blue-100);color:var(--blue-700)">RK</div>
+        <div>
+          <div class="user-info-name" id="sidebar-name">Rajesh Kumar</div>
+          <div class="user-info-role" id="sidebar-role">Resident · Unit 4B</div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-scroll">
+      <div id="nav-resident" class="nav-section">
+        <div class="nav-label">Resident</div>
+        <button class="nav-item active" onclick="nav('r-dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </button>
+        <button class="nav-item" onclick="nav('r-bills')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          My bills
+          <span class="nav-badge">1</span>
+        </button>
+        <button class="nav-item" onclick="nav('r-payment')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          Pay now
+        </button>
+        <button class="nav-item" onclick="nav('r-complaints')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          Complaints
+        </button>
+        <button class="nav-item" onclick="nav('r-notices')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          Notices
+          <span class="nav-badge nav-badge-blue">2</span>
+        </button>
+        <button class="nav-item" onclick="nav('r-profile')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profile
+        </button>
+      </div>
+      <div id="nav-mgmt" class="nav-section" style="display:none">
+        <div class="nav-label">Management</div>
+        <button class="nav-item active" onclick="nav('m-overview')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Overview
+        </button>
+        <button class="nav-item" onclick="nav('m-verify')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Verify payments
+          <span class="nav-badge">3</span>
+        </button>
+        <button class="nav-item" onclick="nav('m-complaints')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          All complaints
+          <span class="nav-badge">5</span>
+        </button>
+        <button class="nav-item" onclick="nav('m-notices')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+          Post notices
+        </button>
+      </div>
+      <div id="nav-admin" class="nav-section" style="display:none">
+        <div class="nav-label">Administration</div>
+        <button class="nav-item active" onclick="nav('a-dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </button>
+        <button class="nav-item" onclick="nav('a-users')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+          Users
+        </button>
+        <button class="nav-item" onclick="nav('a-properties')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+          Properties
+        </button>
+        <button class="nav-item" onclick="nav('a-billing')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Generate bills
+        </button>
+        <button class="nav-item" onclick="nav('a-reports')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          MIS reports
+        </button>
+        <button class="nav-item" onclick="nav('a-settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          Settings
+        </button>
+      </div>
+    </div>
+    <div style="padding:8px;border-top:1px solid var(--border);flex-shrink:0">
+      <button class="sidebar-logout" onclick="signOut()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign out
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile drawer overlay -->
+  <div class="mobile-drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+  <div class="mobile-drawer" id="mobile-drawer">
+    <div class="mobile-drawer-head">
+      <div class="drawer-user">
+        <div class="avatar" id="drawer-av" style="background:var(--blue-100);color:var(--blue-700)">RK</div>
+        <div>
+          <div style="font-size:13px;font-weight:600" id="drawer-name">Rajesh Kumar</div>
+          <div style="font-size:11px;color:var(--text-3)" id="drawer-role">Resident · Unit 4B</div>
+        </div>
+      </div>
+      <button class="drawer-close" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-nav" id="drawer-nav-content">
+      <!-- populated by JS -->
+    </div>
+    <div class="drawer-footer">
+      <div style="font-size:10px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;padding-left:10px">Switch role</div>
+      <div style="display:flex;gap:4px;margin-bottom:12px;background:var(--slate-100);border-radius:8px;padding:3px">
+        <button class="role-btn active" id="drawer-rb-resident" onclick="setRole('resident');closeDrawer()" style="flex:1;text-align:center">Resident</button>
+        <button class="role-btn" id="drawer-rb-mgmt" onclick="setRole('mgmt');closeDrawer()" style="flex:1;text-align:center">Mgmt</button>
+        <button class="role-btn" id="drawer-rb-admin" onclick="setRole('admin');closeDrawer()" style="flex:1;text-align:center">Admin</button>
+      </div>
+      <button class="drawer-logout" onclick="signOut()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign out
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom navigation (mobile only) -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <div class="bottom-nav-inner" id="bottom-nav-inner">
+      <!-- populated by JS -->
+    </div>
+  </nav>
+  <div class="main" id="main-area">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-right">
+        <div class="role-switcher">
+          <button class="role-btn active" onclick="setRole('resident')">Resident</button>
+          <button class="role-btn" onclick="setRole('mgmt')">Management</button>
+          <button class="role-btn" onclick="setRole('admin')">Admin</button>
+        </div>
+        <button class="notif-btn" onclick="toggleNotif()" aria-label="Notifications">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span class="notif-dot" id="notif-dot"></span>
+        </button>
+        <button class="notif-btn" onclick="signOut()" aria-label="Sign out" title="Sign out" style="color:var(--red-500)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+      <button class="topbar-hamburger" onclick="openDrawer()" aria-label="Menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+
+    <!-- ═══════════════ RESIDENT PAGES ═══════════════ -->
+
+    <div id="r-dashboard" class="page active">
+      <div class="page-header">
+        <div class="page-heading">Good morning, Rajesh 👋</div>
+        <div class="page-sub">Here's what needs your attention today — Unit 4B, Sunrise Tower</div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card" style="border-left:3px solid var(--red-500)">
+          <div class="stat-n c-red">₹2,450</div>
+          <div class="stat-l">Amount due</div>
+          <div class="stat-chg chg-dn">Overdue by 9 days</div>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--green-500)">
+          <div class="stat-n c-green">4</div>
+          <div class="stat-l">Months paid</div>
+          <div class="stat-chg chg-up">Jan – Apr 2025</div>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--amber-500)">
+          <div class="stat-n c-amber">1</div>
+          <div class="stat-l">Open complaint</div>
+          <div class="stat-chg" style="color:var(--text-3)">#CMP-038 in progress</div>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--blue-500)">
+          <div class="stat-n c-blue">2</div>
+          <div class="stat-l">New notices</div>
+          <div class="stat-chg" style="color:var(--text-3)">Unread this week</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="card" style="border-color:var(--red-200)">
+            <div class="card-header">
+              <div>
+                <div class="card-title">June 2025 bill</div>
+                <div class="card-sub">Due June 10 · Penalty accruing</div>
+              </div>
+              <span class="badge b-red">Overdue</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+              <div class="stat-card" style="padding:12px">
+                <div class="stat-n" style="font-size:18px">₹2,000</div>
+                <div class="stat-l">Maintenance</div>
+              </div>
+              <div class="stat-card" style="padding:12px">
+                <div class="stat-n c-red" style="font-size:18px">₹450</div>
+                <div class="stat-l">Penalty</div>
+              </div>
+            </div>
+            <div class="formula" style="margin-bottom:14px">
+              Penalty = <span>₹2,000</span> × <span>0.05%</span> × <b>45 days</b> = <span style="color:#FCA5A5">₹450</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm" onclick="nav('r-payment')">Pay now</button>
+              <button class="btn btn-secondary btn-sm" onclick="nav('r-bills')">View bill</button>
+            </div>
+          </div>
+
+          <div class="card mt-12">
+            <div class="card-header">
+              <div class="card-title">Collection history</div>
+            </div>
+            <div class="bar-chart" id="bar-chart">
+              <div class="bar-col"><div class="bar pf-green" style="height:85%"></div><div class="bar-lbl">Feb</div></div>
+              <div class="bar-col"><div class="bar pf-green" style="height:90%"></div><div class="bar-lbl">Mar</div></div>
+              <div class="bar-col"><div class="bar pf-green" style="height:78%"></div><div class="bar-lbl">Apr</div></div>
+              <div class="bar-col"><div class="bar pf-green" style="height:95%"></div><div class="bar-lbl">May</div></div>
+              <div class="bar-col"><div class="bar pf-red" style="height:60%"></div><div class="bar-lbl" style="color:var(--red-500)">Jun</div></div>
+            </div>
+            <div style="display:flex;gap:12px;margin-top:8px">
+              <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-3)"><span style="width:10px;height:10px;border-radius:2px;background:var(--green-500);display:inline-block"></span> Paid</span>
+              <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-3)"><span style="width:10px;height:10px;border-radius:2px;background:var(--red-500);display:inline-block"></span> Pending</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Recent activity</div></div>
+            <div class="timeline">
+              <div class="tl-item">
+                <div class="tl-dot" style="background:var(--red-100);color:var(--red-600)">!</div>
+                <div class="tl-content">
+                  <div class="tl-title">Bill generated — June 2025</div>
+                  <div class="tl-desc">₹2,450 due by June 10 · Penalty accruing</div>
+                  <div class="tl-time">3 days ago</div>
+                </div>
+              </div>
+              <div class="tl-item">
+                <div class="tl-dot" style="background:var(--green-100);color:var(--green-600)">✓</div>
+                <div class="tl-content">
+                  <div class="tl-title">Payment verified — May 2025</div>
+                  <div class="tl-desc">₹2,000 confirmed by Management</div>
+                  <div class="tl-time">12 days ago</div>
+                </div>
+              </div>
+              <div class="tl-item">
+                <div class="tl-dot" style="background:var(--blue-100);color:var(--blue-600)">→</div>
+                <div class="tl-content">
+                  <div class="tl-title">Complaint #CMP-038 assigned</div>
+                  <div class="tl-desc">Water leakage — assigned to plumbing team</div>
+                  <div class="tl-time">7 days ago</div>
+                </div>
+              </div>
+              <div class="tl-item">
+                <div class="tl-dot" style="background:var(--blue-100);color:var(--blue-600)">📢</div>
+                <div class="tl-content">
+                  <div class="tl-title">Notice: AGM on June 28</div>
+                  <div class="tl-desc">Community hall, 6 PM — all residents</div>
+                  <div class="tl-time">5 days ago</div>
+                </div>
+              </div>
+              <div class="tl-item">
+                <div class="tl-dot" style="background:var(--green-100);color:var(--green-600)">✓</div>
+                <div class="tl-content">
+                  <div class="tl-title">Complaint #CMP-031 resolved</div>
+                  <div class="tl-desc">Security gate — closed after repair</div>
+                  <div class="tl-time">15 days ago</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="r-bills" class="page">
+      <div class="page-header">
+        <div class="page-heading">My bills</div>
+        <div class="page-sub">Unit 4B — Sunrise Tower</div>
+      </div>
+      <div class="bill-hero">
+        <div class="bill-hero-label">Current due amount</div>
+        <div class="bill-hero-amount">₹2,450</div>
+        <div class="bill-hero-unit">June 2025 · Unit 4B · 9 days overdue</div>
+        <div style="margin-top:14px;display:flex;gap:8px">
+          <button class="btn btn-sm" style="background:white;color:var(--blue-700)" onclick="nav('r-payment')">Pay now</button>
+          <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:white;border:1px solid rgba(255,255,255,.4)" onclick="downloadBill()">Download PDF</button>
+        </div>
+      </div>
+
+      <div class="two-col mb-16">
+        <div class="card">
+          <div class="card-title mb-8">Bill breakdown</div>
+          <table style="width:100%">
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px 0;font-size:13px;color:var(--text-2)">Maintenance charge</td><td style="text-align:right;font-size:13px;font-weight:600">₹2,000</td></tr>
+            <tr style="border-bottom:1px solid var(--border)"><td style="padding:8px 0;font-size:13px;color:var(--red-500)">Late penalty</td><td style="text-align:right;font-size:13px;font-weight:600;color:var(--red-500)">₹450</td></tr>
+            <tr><td style="padding:8px 0;font-size:14px;font-weight:700">Total due</td><td style="text-align:right;font-size:14px;font-weight:700;color:var(--red-500)">₹2,450</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title mb-8">Penalty details</div>
+          <div class="formula">
+            <div>Outstanding: <span>₹2,000</span></div>
+            <div>Daily rate: <span>0.05%</span></div>
+            <div>Days overdue: <b>45</b></div>
+            <div style="border-top:1px solid #334155;margin-top:6px;padding-top:6px">Penalty = <span style="color:#FCA5A5">₹450</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Bill history</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Month</th><th>Maintenance</th><th>Penalty</th><th>Total</th><th>Paid on</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td class="td-name">June 2025</td><td>₹2,000</td><td style="color:var(--red-500)">₹450</td><td style="font-weight:600">₹2,450</td><td>—</td><td><span class="badge b-red">Overdue</span></td></tr>
+            <tr><td class="td-name">May 2025</td><td>₹2,000</td><td>₹0</td><td style="font-weight:600">₹2,000</td><td>May 8</td><td><span class="badge b-green">Paid</span></td></tr>
+            <tr><td class="td-name">April 2025</td><td>₹2,000</td><td style="color:var(--amber-600)">₹100</td><td style="font-weight:600">₹2,100</td><td>Apr 15</td><td><span class="badge b-green">Paid</span></td></tr>
+            <tr><td class="td-name">March 2025</td><td>₹2,000</td><td>₹0</td><td style="font-weight:600">₹2,000</td><td>Mar 7</td><td><span class="badge b-green">Paid</span></td></tr>
+            <tr><td class="td-name">February 2025</td><td>₹2,000</td><td>₹0</td><td style="font-weight:600">₹2,000</td><td>Feb 5</td><td><span class="badge b-green">Paid</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="r-payment" class="page">
+      <div class="page-header">
+        <div class="page-heading">Pay now</div>
+        <div class="page-sub">June 2025 — ₹2,450 due</div>
+      </div>
+
+      <div id="pay-flow-step1" class="two-col">
+        <div>
+          <div class="section-title">Payment steps</div>
+          <div class="step-flow mb-16">
+            <div class="step s-current">1. Scan / pay</div>
+            <div class="step">2. Upload proof</div>
+            <div class="step">3. Verification</div>
+            <div class="step">4. Confirmed</div>
+          </div>
+
+          <div class="card mb-12">
+            <div class="card-title mb-8">Pay via UPI</div>
+            <div style="display:flex;gap:16px;align-items:center">
+              <svg class="qr-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100" height="100" fill="white" rx="6"/>
+                <rect x="8" y="8" width="36" height="36" rx="2" fill="#1E293B"/>
+                <rect x="12" y="12" width="28" height="28" rx="1" fill="white"/>
+                <rect x="16" y="16" width="20" height="20" fill="#1E293B"/>
+                <rect x="56" y="8" width="36" height="36" rx="2" fill="#1E293B"/>
+                <rect x="60" y="12" width="28" height="28" rx="1" fill="white"/>
+                <rect x="64" y="16" width="20" height="20" fill="#1E293B"/>
+                <rect x="8" y="56" width="36" height="36" rx="2" fill="#1E293B"/>
+                <rect x="12" y="60" width="28" height="28" rx="1" fill="white"/>
+                <rect x="16" y="64" width="20" height="20" fill="#1E293B"/>
+                <rect x="56" y="56" width="8" height="8" fill="#1E293B"/>
+                <rect x="68" y="56" width="8" height="8" fill="#1E293B"/>
+                <rect x="80" y="56" width="8" height="8" fill="#1E293B"/>
+                <rect x="56" y="68" width="8" height="8" fill="#1E293B"/>
+                <rect x="80" y="68" width="8" height="8" fill="#1E293B"/>
+                <rect x="56" y="80" width="20" height="8" fill="#1E293B"/>
+                <rect x="80" y="80" width="8" height="8" fill="#1E293B"/>
+              </svg>
+              <div>
+                <div class="text-sm mb-8">UPI ID</div>
+                <div class="font-mono" style="font-size:13px;color:var(--blue-600);font-weight:600">3ascomplex@upi</div>
+                <div class="text-muted mt-4">Amount: ₹2,450</div>
+                <div class="text-muted">Ref: BILL-JUN-2025-4B</div>
+                <button class="btn btn-secondary btn-xs mt-8" onclick="copyUPI()">Copy UPI ID</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title mb-8">Or pay via NEFT/RTGS</div>
+            <table style="font-size:12px;width:100%">
+              <tr><td style="color:var(--text-3);padding:3px 0">Bank</td><td style="font-weight:500">HDFC Bank</td></tr>
+              <tr><td style="color:var(--text-3);padding:3px 0">Account</td><td class="font-mono">1234 5678 9012</td></tr>
+              <tr><td style="color:var(--text-3);padding:3px 0">IFSC</td><td class="font-mono">HDFC0001234</td></tr>
+              <tr><td style="color:var(--text-3);padding:3px 0">Name</td><td style="font-weight:500">3As Complex RWA</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-title">Upload proof</div>
+          <div class="card">
+            <div class="upload-zone mb-12" id="upload-zone" onclick="simulateUpload()">
+              <div class="upload-icon" id="upload-icon">📎</div>
+              <div class="upload-text" id="upload-text">Click to upload payment screenshot or drag & drop</div>
+              <div class="text-muted mt-4">PNG, JPG up to 5MB</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">UTR / Transaction ID</label>
+              <input type="text" class="form-input" id="utr-input" placeholder="e.g. TXN98765432" value="">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Payment mode</label>
+              <select class="form-select">
+                <option>UPI</option>
+                <option>NEFT</option>
+                <option>RTGS</option>
+                <option>Cash</option>
+                <option>Cheque</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Payment date</label>
+              <input type="date" class="form-input" value="2025-06-19">
+            </div>
+            <button class="btn btn-primary btn-full" onclick="submitPayment()">Submit for verification</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pay-flow-success" style="display:none;text-align:center;padding:40px 0">
+        <div style="font-size:56px;margin-bottom:12px">✅</div>
+        <div style="font-size:22px;font-weight:700;margin-bottom:6px">Payment submitted</div>
+        <div style="font-size:14px;color:var(--text-2);margin-bottom:24px">UTR TXN98765432 received. Management will verify within 24 hours.<br>You'll get a notification once confirmed.</div>
+        <div class="step-flow" style="justify-content:center;margin-bottom:24px">
+          <div class="step s-done">Paid</div>
+          <div class="step s-done">Uploaded</div>
+          <div class="step s-current">Verifying</div>
+          <div class="step">Confirmed</div>
+        </div>
+        <button class="btn btn-secondary" onclick="resetPayment()">Submit another payment</button>
+      </div>
+    </div>
+
+    <div id="r-complaints" class="page">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-heading">Complaints</div>
+          <div class="page-sub">Raise and track maintenance issues</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="toggleComplaintForm()">+ New complaint</button>
+      </div>
+
+      <div class="card mb-16" id="complaint-form-card" style="display:none;border-color:var(--blue-200)">
+        <div class="card-title mb-12">Raise new complaint</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-select">
+              <option>Electrical</option>
+              <option>Plumbing</option>
+              <option>Civil / Structural</option>
+              <option>Security</option>
+              <option>Housekeeping</option>
+              <option>Common area</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Priority</label>
+            <select class="form-select">
+              <option>High — needs immediate attention</option>
+              <option>Medium — fix within a week</option>
+              <option>Low — no rush</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-textarea" placeholder="Describe the issue clearly — location, what you see, when it started…">Lift not working in B block since morning. Display shows error code E-07.</textarea>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary btn-sm" onclick="submitComplaint()">Submit complaint</button>
+          <button class="btn btn-secondary btn-sm" onclick="toggleComplaintForm()">Cancel</button>
+        </div>
+      </div>
+
+      <div class="section-title">Your complaints</div>
+      <div class="card mb-8">
+        <div class="flex-between mb-8">
+          <div>
+            <div class="card-title">Water leakage in parking</div>
+            <div class="card-sub">#CMP-038 · Plumbing · Raised June 12</div>
+          </div>
+          <span class="badge b-amber"><span class="p-dot p-medium"></span>Medium</span>
+        </div>
+        <div class="step-flow mt-8 mb-8">
+          <div class="step s-done">Raised</div>
+          <div class="step s-done">Assigned</div>
+          <div class="step s-current">In progress</div>
+          <div class="step">Resolved</div>
+          <div class="step">Closed</div>
+        </div>
+        <div class="text-muted">Assigned to: Plumbing team (Rajiv & Co.) · ETA: June 25</div>
+      </div>
+      <div class="card">
+        <div class="flex-between mb-8">
+          <div>
+            <div class="card-title">Security gate broken</div>
+            <div class="card-sub">#CMP-031 · Security · Raised June 5</div>
+          </div>
+          <span class="badge b-green"><span class="p-dot p-low"></span>Resolved</span>
+        </div>
+        <div class="step-flow mt-8">
+          <div class="step s-done">Raised</div>
+          <div class="step s-done">Assigned</div>
+          <div class="step s-done">In progress</div>
+          <div class="step s-done">Resolved</div>
+          <div class="step s-done">Closed</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="r-notices" class="page">
+      <div class="page-header">
+        <div class="page-heading">Notices</div>
+        <div class="page-sub">Official announcements from the management committee</div>
+      </div>
+      <div class="card mb-12" style="border-left:4px solid var(--blue-500)">
+        <div class="flex-between mb-8">
+          <span class="badge b-blue">New · General</span>
+          <span class="text-muted">June 20, 2025</span>
+        </div>
+        <div class="card-title mb-4">Annual General Meeting — June 28</div>
+        <div class="card-sub">Annual General Meeting scheduled for June 28 at 6:00 PM in the community hall, Ground Floor. Agenda includes: FY2025 income-expense review, maintenance charge revision for FY2026, election of new committee members. All flat owners are requested to attend in person. Proxies accepted with written authorization.</div>
+        <div class="text-muted mt-8">Posted by: Admin · 48 residents notified</div>
+      </div>
+      <div class="card mb-12" style="border-left:4px solid var(--red-500)">
+        <div class="flex-between mb-8">
+          <span class="badge b-red">Urgent · Maintenance</span>
+          <span class="text-muted">June 19, 2025</span>
+        </div>
+        <div class="card-title mb-4">Water supply shutdown — June 22</div>
+        <div class="card-sub">Water supply will be shut down on June 22 (Sunday) from 9:00 AM to 2:00 PM for overhead tank cleaning and pipeline maintenance. All residents are requested to store adequate water in advance. Contact the office at Ext. 101 for emergencies.</div>
+        <div class="text-muted mt-8">Posted by: Management · 48 residents notified</div>
+      </div>
+      <div class="card" style="border-left:4px solid var(--slate-300)">
+        <div class="flex-between mb-8">
+          <span class="badge b-gray">Read · Finance</span>
+          <span class="text-muted">June 10, 2025</span>
+        </div>
+        <div class="card-title mb-4">Maintenance charge revision from July 2025</div>
+        <div class="card-sub">As resolved in the committee meeting held on June 8, monthly maintenance charges will be revised to ₹2,200 per flat effective July 2025. This covers increased security staff cost, lift AMC, and common area electricity. Breakup available at the office.</div>
+        <div class="text-muted mt-8">Posted by: Admin · 48 residents notified</div>
+      </div>
+    </div>
+
+    <div id="r-profile" class="page">
+      <div class="page-header">
+        <div class="page-heading">Profile</div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+            <div class="avatar av-blue" style="width:52px;height:52px;font-size:18px">RK</div>
+            <div>
+              <div style="font-size:17px;font-weight:700">Rajesh Kumar</div>
+              <div class="card-sub">Unit 4B · Floor 4 · Sunrise Tower</div>
+            </div>
+          </div>
+          <hr class="divider">
+          <table style="width:100%;font-size:13px">
+            <tr><td style="color:var(--text-3);padding:6px 0;width:40%">Mobile</td><td style="font-weight:500">+91 98765 43210</td></tr>
+            <tr><td style="color:var(--text-3);padding:6px 0">Email</td><td style="font-weight:500">rajesh@email.com</td></tr>
+            <tr><td style="color:var(--text-3);padding:6px 0">Unit type</td><td style="font-weight:500">3BHK · 1,050 sq ft</td></tr>
+            <tr><td style="color:var(--text-3);padding:6px 0">Occupancy</td><td style="font-weight:500">Owner</td></tr>
+            <tr><td style="color:var(--text-3);padding:6px 0">Member since</td><td style="font-weight:500">January 2022</td></tr>
+          </table>
+          <hr class="divider">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="btn btn-secondary btn-sm btn-full" onclick="showToast('Password reset link sent to rajesh@email.com','success')">Change password</button>
+            <button class="btn btn-sm btn-full" style="background:var(--red-50);color:var(--red-600);border:1px solid var(--red-100)" onclick="signOut()">Sign out</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title mb-12">Payment summary</div>
+          <div class="three-col mb-12">
+            <div class="stat-card" style="padding:12px;text-align:center"><div class="stat-n c-green" style="font-size:20px">4</div><div class="stat-l">On time</div></div>
+            <div class="stat-card" style="padding:12px;text-align:center"><div class="stat-n c-amber" style="font-size:20px">1</div><div class="stat-l">Late</div></div>
+            <div class="stat-card" style="padding:12px;text-align:center"><div class="stat-n c-red" style="font-size:20px">1</div><div class="stat-l">Pending</div></div>
+          </div>
+          <div class="card-sub mb-8">Total paid FY2025: <strong>₹10,100</strong></div>
+          <div class="progress mb-4"><div class="progress-fill pf-green" style="width:85%"></div></div>
+          <div class="text-muted">5 of 6 months settled · 83% on-time rate</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ MANAGEMENT PAGES ═══════════════ -->
+
+    <div id="m-overview" class="page">
+      <div class="page-header">
+        <div class="page-heading">Management overview</div>
+        <div class="page-sub">June 2025 · Sunrise Tower</div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-n">48</div><div class="stat-l">Total units</div><div class="stat-chg" style="color:var(--text-3)">All floors</div></div>
+        <div class="stat-card"><div class="stat-n c-green">36</div><div class="stat-l">Paid this month</div><div class="stat-chg chg-up">75% collection</div></div>
+        <div class="stat-card"><div class="stat-n c-red">12</div><div class="stat-l">Pending</div><div class="stat-chg chg-dn">₹24,000 outstanding</div></div>
+        <div class="stat-card"><div class="stat-n c-amber">3</div><div class="stat-l">Awaiting verify</div><div class="stat-chg" style="color:var(--text-3)">Submitted by residents</div></div>
+      </div>
+
+      <div class="two-col mb-16">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">June 2025 collection</div>
+            <span class="badge b-amber">In progress</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+            <span style="color:var(--text-2)">₹72,000 collected</span>
+            <span style="color:var(--text-3)">₹96,000 target</span>
+          </div>
+          <div class="progress mb-8"><div class="progress-fill pf-blue" style="width:75%"></div></div>
+          <div class="three-col">
+            <div style="text-align:center"><div style="font-size:16px;font-weight:700;color:var(--green-600)">36</div><div class="text-muted">Paid</div></div>
+            <div style="text-align:center"><div style="font-size:16px;font-weight:700;color:var(--amber-600)">3</div><div class="text-muted">Pending verify</div></div>
+            <div style="text-align:center"><div style="font-size:16px;font-weight:700;color:var(--red-500)">9</div><div class="text-muted">Overdue</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title mb-12">Pending actions</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="padding:10px;background:var(--amber-50);border-radius:8px;display:flex;align-items:center;justify-content:space-between">
+              <div style="font-size:12px;color:var(--amber-700);font-weight:500">3 payments to verify</div>
+              <button class="btn btn-sm" style="background:var(--amber-600);color:white;padding:4px 12px;font-size:11px" onclick="nav('m-verify')">Review</button>
+            </div>
+            <div style="padding:10px;background:var(--red-50);border-radius:8px;display:flex;align-items:center;justify-content:space-between">
+              <div style="font-size:12px;color:var(--red-700);font-weight:500">5 open complaints</div>
+              <button class="btn btn-sm" style="background:var(--red-500);color:white;padding:4px 12px;font-size:11px" onclick="nav('m-complaints')">Manage</button>
+            </div>
+            <div style="padding:10px;background:var(--blue-50);border-radius:8px;display:flex;align-items:center;justify-content:space-between">
+              <div style="font-size:12px;color:var(--blue-700);font-weight:500">AGM notice pending</div>
+              <button class="btn btn-sm" style="background:var(--blue-600);color:white;padding:4px 12px;font-size:11px" onclick="nav('m-notices')">Post</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Defaulters — June 2025</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Unit</th><th>Owner</th><th>Amount due</th><th>Penalty</th><th>Days late</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td class="td-name">4B</td><td>Rajesh Kumar</td><td style="color:var(--red-500)">₹2,000</td><td style="color:var(--red-500)">₹450</td><td><span class="badge b-red">9 days</span></td><td><button class="btn btn-xs btn-secondary" onclick="sendReminder('Rajesh Kumar')">Send reminder</button></td></tr>
+            <tr><td class="td-name">7F</td><td>Meena Shah</td><td style="color:var(--red-500)">₹2,000</td><td>₹0</td><td><span class="badge b-amber">2 days</span></td><td><button class="btn btn-xs btn-secondary" onclick="sendReminder('Meena Shah')">Send reminder</button></td></tr>
+            <tr><td class="td-name">2C</td><td>Dilip Rao</td><td style="color:var(--red-500)">₹2,000</td><td style="color:var(--red-500)">₹200</td><td><span class="badge b-red">20 days</span></td><td><button class="btn btn-xs btn-secondary" onclick="sendReminder('Dilip Rao')">Send reminder</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="m-verify" class="page">
+      <div class="page-header">
+        <div class="page-heading">Verify payments</div>
+        <div class="page-sub">Review submitted UTRs and screenshots before confirming</div>
+      </div>
+      <div id="verify-list">
+        <div class="card mb-12" id="pv-1">
+          <div class="flex-between mb-12">
+            <div>
+              <div class="card-title">Unit 4B — Rajesh Kumar</div>
+              <div class="card-sub">₹2,450 · UTR: TXN98765432 · UPI · Submitted June 19</div>
+            </div>
+            <span class="badge b-amber" id="pv-1-badge">Pending</span>
+          </div>
+          <div style="background:var(--slate-50);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;font-size:12px;color:var(--text-2)">
+            <strong>Screenshot:</strong> payment_4b_jun.jpg &nbsp;·&nbsp; <span style="color:var(--blue-600);cursor:pointer">Preview</span> &nbsp;·&nbsp; <span style="color:var(--blue-600);cursor:pointer">Download</span>
+          </div>
+          <div class="formula mb-12">Bill ref: <span>BILL-JUN-2025-4B</span> · Amount: <b>₹2,450</b> · Bank match: <span style="color:#6EE7B7">✓</span></div>
+          <div style="display:flex;gap:8px" id="pv-1-actions">
+            <button class="btn btn-success btn-sm" onclick="verifyPayment(1, 'verify')">✓ Verify payment</button>
+            <button class="btn btn-danger btn-sm" onclick="verifyPayment(1, 'reject')">✗ Reject</button>
+          </div>
+        </div>
+
+        <div class="card mb-12" id="pv-2">
+          <div class="flex-between mb-12">
+            <div>
+              <div class="card-title">Unit 3A — Suresh Patel</div>
+              <div class="card-sub">₹2,000 · UTR: TXN87654321 · NEFT · Submitted June 18</div>
+            </div>
+            <span class="badge b-amber" id="pv-2-badge">Pending</span>
+          </div>
+          <div style="background:var(--slate-50);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;font-size:12px;color:var(--text-2)">
+            <strong>Screenshot:</strong> receipt_3a.jpg &nbsp;·&nbsp; <span style="color:var(--blue-600);cursor:pointer">Preview</span>
+          </div>
+          <div style="display:flex;gap:8px" id="pv-2-actions">
+            <button class="btn btn-success btn-sm" onclick="verifyPayment(2, 'verify')">✓ Verify payment</button>
+            <button class="btn btn-danger btn-sm" onclick="verifyPayment(2, 'reject')">✗ Reject</button>
+          </div>
+        </div>
+
+        <div class="card" id="pv-3">
+          <div class="flex-between mb-12">
+            <div>
+              <div class="card-title">Unit 7F — Meena Shah</div>
+              <div class="card-sub">₹2,200 · UTR: TXN76543210 · UPI · Submitted June 17</div>
+            </div>
+            <span class="badge b-amber" id="pv-3-badge">Pending</span>
+          </div>
+          <div style="background:var(--red-50);border:1px solid var(--red-100);border-radius:8px;padding:10px;margin-bottom:12px;font-size:12px;color:var(--red-700)">
+            ⚠ Amount mismatch — bill total is ₹2,000, submitted ₹2,200. Verify manually.
+          </div>
+          <div style="display:flex;gap:8px" id="pv-3-actions">
+            <button class="btn btn-success btn-sm" onclick="verifyPayment(3, 'verify')">✓ Verify anyway</button>
+            <button class="btn btn-danger btn-sm" onclick="verifyPayment(3, 'reject')">✗ Reject</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="m-complaints" class="page">
+      <div class="page-header">
+        <div class="page-heading">All complaints</div>
+        <div class="page-sub">Assign, update, and resolve maintenance issues</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <button class="btn btn-secondary btn-sm" onclick="filterComplaints('all')" id="cf-all" style="background:var(--blue-600);color:white;border-color:var(--blue-600)">All (5)</button>
+        <button class="btn btn-secondary btn-sm" onclick="filterComplaints('open')" id="cf-open">Open</button>
+        <button class="btn btn-secondary btn-sm" onclick="filterComplaints('resolved')" id="cf-resolved">Resolved</button>
+      </div>
+      <div class="table-wrap">
+        <table id="complaints-table">
+          <thead><tr><th>#</th><th>Unit</th><th>Issue</th><th>Category</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr class="hover-row complaint-row open-row"><td class="font-mono">047</td><td class="td-name">4B</td><td>Lift not working — B block</td><td>Electrical</td><td><span class="badge b-red"><span class="p-dot p-high"></span>High</span></td><td><span class="badge b-blue">New</span></td><td><button class="btn btn-xs btn-primary" onclick="assignComplaint(47)">Assign</button></td></tr>
+            <tr class="hover-row complaint-row open-row"><td class="font-mono">038</td><td class="td-name">4B</td><td>Water leakage in parking</td><td>Plumbing</td><td><span class="badge b-amber"><span class="p-dot p-medium"></span>Medium</span></td><td><span class="badge b-amber">In progress</span></td><td><button class="btn btn-xs btn-secondary" onclick="resolveComplaint(38)">Resolve</button></td></tr>
+            <tr class="hover-row complaint-row open-row"><td class="font-mono">042</td><td class="td-name">2A</td><td>Ceiling crack — stairwell</td><td>Civil</td><td><span class="badge b-amber"><span class="p-dot p-medium"></span>Medium</span></td><td><span class="badge b-blue">Assigned</span></td><td><button class="btn btn-xs btn-secondary" onclick="resolveComplaint(42)">Resolve</button></td></tr>
+            <tr class="hover-row complaint-row open-row"><td class="font-mono">039</td><td class="td-name">6C</td><td>Garbage not collected</td><td>Housekeeping</td><td><span class="badge b-gray">Low</span></td><td><span class="badge b-amber">In progress</span></td><td><button class="btn btn-xs btn-secondary" onclick="resolveComplaint(39)">Resolve</button></td></tr>
+            <tr class="hover-row complaint-row resolved-row" style="opacity:.6"><td class="font-mono">031</td><td class="td-name">4B</td><td>Security gate broken</td><td>Security</td><td><span class="badge b-gray">Low</span></td><td><span class="badge b-green">Resolved</span></td><td><span class="text-muted">Closed</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="m-notices" class="page">
+      <div class="page-header">
+        <div class="page-heading">Post notices</div>
+        <div class="page-sub">Notify all residents via app + push notification</div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title mb-12">Create notice</div>
+          <div class="form-group">
+            <label class="form-label">Title</label>
+            <input type="text" class="form-input" value="Water supply shutdown — June 22">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea class="form-textarea" style="min-height:100px">No water supply on June 22 (Sunday) from 9 AM to 2 PM for tank cleaning and pipeline maintenance. Please store water in advance.</textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select class="form-select">
+                <option>Maintenance</option>
+                <option>Finance</option>
+                <option>Security</option>
+                <option>General</option>
+                <option>Emergency</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Priority</label>
+              <select class="form-select">
+                <option>Urgent</option>
+                <option>Normal</option>
+                <option>Low</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="publishNotice()">Publish and notify all residents</button>
+          <div class="text-muted mt-8" style="text-align:center">FCM push will be sent to all 48 registered devices</div>
+        </div>
+        <div>
+          <div class="section-title">Published notices</div>
+          <div class="card mb-8">
+            <div class="flex-between mb-4">
+              <span class="card-title" style="font-size:13px">AGM — June 28</span>
+              <span class="badge b-green">Published</span>
+            </div>
+            <div class="text-muted">Posted by Admin · 48 residents notified · June 20</div>
+          </div>
+          <div class="card mb-8">
+            <div class="flex-between mb-4">
+              <span class="card-title" style="font-size:13px">Maintenance rate revision</span>
+              <span class="badge b-green">Published</span>
+            </div>
+            <div class="text-muted">Posted by Admin · 48 residents notified · June 10</div>
+          </div>
+          <div class="card">
+            <div class="flex-between mb-4">
+              <span class="card-title" style="font-size:13px">Parking rule update</span>
+              <span class="badge b-green">Published</span>
+            </div>
+            <div class="text-muted">Posted by Management · 48 notified · June 1</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ ADMIN PAGES ═══════════════ -->
+
+    <div id="a-dashboard" class="page">
+      <div class="page-header">
+        <div class="page-heading">Admin dashboard</div>
+        <div class="page-sub">Full system overview — Sunrise Tower</div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-n">48</div><div class="stat-l">Units</div><div class="stat-chg" style="color:var(--text-3)">6 floors</div></div>
+        <div class="stat-card"><div class="stat-n">62</div><div class="stat-l">Registered users</div><div class="stat-chg chg-up">+2 this month</div></div>
+        <div class="stat-card"><div class="stat-n c-green">₹72k</div><div class="stat-l">Collected Jun</div><div class="stat-chg chg-up">75% of target</div></div>
+        <div class="stat-card"><div class="stat-n c-red">₹24k</div><div class="stat-l">Outstanding</div><div class="stat-chg chg-dn">12 units pending</div></div>
+      </div>
+
+      <div class="two-col mb-16">
+        <div class="card">
+          <div class="card-title mb-12">Monthly collection trend</div>
+          <div class="bar-chart" style="height:100px">
+            <div class="bar-col"><div class="bar pf-green" style="height:92%"></div><div class="bar-lbl">Jan</div><div class="bar-val">96%</div></div>
+            <div class="bar-col"><div class="bar pf-green" style="height:88%"></div><div class="bar-lbl">Feb</div><div class="bar-val">88%</div></div>
+            <div class="bar-col"><div class="bar pf-green" style="height:100%"></div><div class="bar-lbl">Mar</div><div class="bar-val">100%</div></div>
+            <div class="bar-col"><div class="bar pf-green" style="height:83%"></div><div class="bar-lbl">Apr</div><div class="bar-val">83%</div></div>
+            <div class="bar-col"><div class="bar pf-green" style="height:95%"></div><div class="bar-lbl">May</div><div class="bar-val">96%</div></div>
+            <div class="bar-col"><div class="bar pf-amber" style="height:75%"></div><div class="bar-lbl" style="color:var(--amber-600)">Jun</div><div class="bar-val" style="color:var(--amber-600)">75%</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title mb-12">System health</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div><div class="flex-between mb-4"><span class="text-sm">Bill collection</span><span class="text-sm">75%</span></div><div class="progress"><div class="progress-fill pf-blue" style="width:75%"></div></div></div>
+            <div><div class="flex-between mb-4"><span class="text-sm">Complaint resolution rate</span><span class="text-sm">60%</span></div><div class="progress"><div class="progress-fill pf-amber" style="width:60%"></div></div></div>
+            <div><div class="flex-between mb-4"><span class="text-sm">Residents registered</span><span class="text-sm">92%</span></div><div class="progress"><div class="progress-fill pf-green" style="width:92%"></div></div></div>
+          </div>
+          <hr class="divider">
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-primary btn-sm" onclick="nav('a-billing')">Generate bills</button>
+            <button class="btn btn-secondary btn-sm" onclick="nav('a-reports')">View reports</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="a-users" class="page">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-heading">User management</div>
+          <div class="page-sub">Manage residents, committee members, and admins</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addUserModal()">+ Add user</button>
+      </div>
+      <div class="table-wrap mb-16">
+        <table>
+          <thead><tr><th>Name</th><th>Unit</th><th>Mobile</th><th>Role</th><th>Joined</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr><td class="td-name">Rajesh Kumar</td><td>4B</td><td class="font-mono">98765 43210</td><td><span class="badge b-blue">Resident</span></td><td>Jan 2022</td><td><span class="badge b-green">Active</span></td><td><button class="btn btn-xs btn-secondary">Edit</button></td></tr>
+            <tr><td class="td-name">Priya Menon</td><td>2A</td><td class="font-mono">87654 32109</td><td><span class="badge b-amber">Management</span></td><td>Mar 2020</td><td><span class="badge b-green">Active</span></td><td><button class="btn btn-xs btn-secondary">Edit</button></td></tr>
+            <tr><td class="td-name">Anil Sharma</td><td>6C</td><td class="font-mono">76543 21098</td><td><span class="badge b-blue">Resident</span></td><td>Jun 2021</td><td><span class="badge b-red">Inactive</span></td><td><button class="btn btn-xs btn-secondary" onclick="activateUser('Anil Sharma')">Activate</button></td></tr>
+            <tr><td class="td-name">Sunita Rao</td><td>1D</td><td class="font-mono">65432 10987</td><td><span class="badge b-blue">Resident</span></td><td>Aug 2022</td><td><span class="badge b-green">Active</span></td><td><button class="btn btn-xs btn-secondary">Edit</button></td></tr>
+            <tr><td class="td-name">Vikram Thakur</td><td>5E</td><td class="font-mono">54321 09876</td><td><span class="badge b-blue">Resident</span></td><td>Dec 2023</td><td><span class="badge b-green">Active</span></td><td><button class="btn btn-xs btn-secondary">Edit</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="a-properties" class="page">
+      <div class="page-header">
+        <div class="page-heading">Properties</div>
+        <div class="page-sub">All units in Sunrise Tower</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Unit</th><th>Floor</th><th>Type</th><th>Area</th><th>Owner</th><th>Occupancy</th><th>Bill status</th></tr></thead>
+          <tbody>
+            <tr><td class="td-name">4B</td><td>4</td><td>3BHK</td><td>1,050 sq ft</td><td>Rajesh Kumar</td><td><span class="badge b-blue">Owner</span></td><td><span class="badge b-red">Overdue</span></td></tr>
+            <tr><td class="td-name">2A</td><td>2</td><td>2BHK</td><td>850 sq ft</td><td>Priya Menon</td><td><span class="badge b-blue">Owner</span></td><td><span class="badge b-green">Paid</span></td></tr>
+            <tr><td class="td-name">6C</td><td>6</td><td>3BHK</td><td>1,100 sq ft</td><td>Anil Sharma</td><td><span class="badge b-gray">Tenant</span></td><td><span class="badge b-amber">Pending verify</span></td></tr>
+            <tr><td class="td-name">1D</td><td>1</td><td>1BHK</td><td>600 sq ft</td><td>Sunita Rao</td><td><span class="badge b-blue">Owner</span></td><td><span class="badge b-green">Paid</span></td></tr>
+            <tr><td class="td-name">5E</td><td>5</td><td>2BHK</td><td>900 sq ft</td><td>Vikram Thakur</td><td><span class="badge b-blue">Owner</span></td><td><span class="badge b-green">Paid</span></td></tr>
+            <tr><td class="td-name">3F</td><td>3</td><td>3BHK</td><td>1,050 sq ft</td><td>Anita Desai</td><td><span class="badge b-gray">Tenant</span></td><td><span class="badge b-red">Overdue</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="a-billing" class="page">
+      <div class="page-header">
+        <div class="page-heading">Generate bills</div>
+        <div class="page-sub">Create monthly maintenance bills for all units</div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title mb-12">New billing cycle</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Month</label>
+              <select class="form-select">
+                <option>July 2025</option>
+                <option>August 2025</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Due date</label>
+              <input type="date" class="form-input" value="2025-07-10">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Maintenance amount</label>
+              <input type="text" class="form-input" value="₹2,200">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Include penalty</label>
+              <select class="form-select">
+                <option>Yes — auto-calculate</option>
+                <option>No — waive this month</option>
+              </select>
+            </div>
+          </div>
+          <div style="background:var(--blue-50);border-radius:8px;padding:10px;font-size:12px;color:var(--blue-700);margin-bottom:12px">
+            <strong>Preview:</strong> 48 units × ₹2,200 = ₹1,05,600 expected. Penalty will be calculated per unit based on existing outstanding.
+          </div>
+          <button class="btn btn-primary btn-full" onclick="generateBills()">Generate 48 bills and send notifications</button>
+        </div>
+        <div>
+          <div class="section-title">Previous billing cycles</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Month</th><th>Units</th><th>Total</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td class="td-name">Jun 2025</td><td>48</td><td>₹96,000</td><td><span class="badge b-amber">Active</span></td></tr>
+                <tr><td class="td-name">May 2025</td><td>48</td><td>₹96,000</td><td><span class="badge b-green">Closed</span></td></tr>
+                <tr><td class="td-name">Apr 2025</td><td>48</td><td>₹96,000</td><td><span class="badge b-green">Closed</span></td></tr>
+                <tr><td class="td-name">Mar 2025</td><td>48</td><td>₹96,000</td><td><span class="badge b-green">Closed</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="a-reports" class="page">
+      <div class="page-header">
+        <div class="page-heading">MIS reports</div>
+        <div class="page-sub">Management information system — export-ready</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px">
+        <div class="card" style="cursor:pointer" onclick="showToast('Collection report exported as CSV','success')">
+          <div style="font-size:24px;margin-bottom:8px">📊</div>
+          <div class="card-title">Collection report</div>
+          <div class="card-sub mt-4">Monthly and annual summary. Paid vs pending vs overdue by unit. Export CSV or PDF.</div>
+          <button class="btn btn-secondary btn-sm mt-12">Export CSV</button>
+        </div>
+        <div class="card" style="cursor:pointer" onclick="showToast('Defaulter list downloaded','success')">
+          <div style="font-size:24px;margin-bottom:8px">⚠️</div>
+          <div class="card-title">Defaulter report</div>
+          <div class="card-sub mt-4">Units with outstanding dues, penalty breakdown, and days overdue. Sortable by amount.</div>
+          <button class="btn btn-secondary btn-sm mt-12">Export PDF</button>
+        </div>
+        <div class="card" style="cursor:pointer" onclick="showToast('Complaint analytics loaded','info')">
+          <div style="font-size:24px;margin-bottom:8px">🔧</div>
+          <div class="card-title">Complaint analytics</div>
+          <div class="card-sub mt-4">Open/closed by category, average resolution time, high-priority trends.</div>
+          <button class="btn btn-secondary btn-sm mt-12">View report</button>
+        </div>
+        <div class="card" style="cursor:pointer" onclick="showToast('Audit log report exported','success')">
+          <div style="font-size:24px;margin-bottom:8px">📋</div>
+          <div class="card-title">Audit log</div>
+          <div class="card-sub mt-4">All user actions with timestamps. Filter by user, date range, or action type.</div>
+          <button class="btn btn-secondary btn-sm mt-12">Export log</button>
+        </div>
+      </div>
+
+      <div class="section-title">Collection snapshot — FY2025</div>
+      <div class="bar-chart" style="height:110px;margin-bottom:20px">
+        <div class="bar-col"><div class="bar pf-green" style="height:92%"></div><div class="bar-lbl">Jan</div><div class="bar-val">₹92k</div></div>
+        <div class="bar-col"><div class="bar pf-green" style="height:85%"></div><div class="bar-lbl">Feb</div><div class="bar-val">₹82k</div></div>
+        <div class="bar-col"><div class="bar pf-green" style="height:100%"></div><div class="bar-lbl">Mar</div><div class="bar-val">₹96k</div></div>
+        <div class="bar-col"><div class="bar pf-green" style="height:80%"></div><div class="bar-lbl">Apr</div><div class="bar-val">₹77k</div></div>
+        <div class="bar-col"><div class="bar pf-green" style="height:95%"></div><div class="bar-lbl">May</div><div class="bar-val">₹91k</div></div>
+        <div class="bar-col"><div class="bar pf-amber" style="height:75%"></div><div class="bar-lbl">Jun</div><div class="bar-val">₹72k</div></div>
+      </div>
+
+      <div class="section-title">Complaint category breakdown</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Category</th><th>Total</th><th>Open</th><th>Resolved</th><th>Avg resolution</th></tr></thead>
+          <tbody>
+            <tr><td class="td-name">Electrical</td><td>8</td><td>2</td><td>6</td><td>4 days</td></tr>
+            <tr><td class="td-name">Plumbing</td><td>12</td><td>3</td><td>9</td><td>6 days</td></tr>
+            <tr><td class="td-name">Civil</td><td>4</td><td>1</td><td>3</td><td>14 days</td></tr>
+            <tr><td class="td-name">Security</td><td>5</td><td>0</td><td>5</td><td>2 days</td></tr>
+            <tr><td class="td-name">Housekeeping</td><td>9</td><td>1</td><td>8</td><td>1 day</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="a-settings" class="page">
+      <div class="page-header">
+        <div class="page-heading">Settings</div>
+        <div class="page-sub">System configuration — changes take effect immediately</div>
+      </div>
+      <div class="two-col">
+        <div>
+          <div class="card mb-12">
+            <div class="card-title mb-12">Penalty engine</div>
+            <div class="form-group">
+              <label class="form-label">Daily penalty percentage</label>
+              <input type="number" class="form-input" id="penalty-rate" value="0.05" step="0.01" min="0" max="5" oninput="updatePenaltyPreview()">
+            </div>
+            <div class="formula" id="penalty-preview">
+              Penalty = <span>₹2,000</span> × <span id="pv-rate">0.05%</span> × <b>45 days</b> = <span style="color:#FCA5A5" id="pv-result">₹450</span>
+            </div>
+            <div class="text-muted mt-8">Applied automatically at midnight after due date. Stored in settings table as <span class="font-mono">penalty_daily_pct</span>.</div>
+          </div>
+
+          <div class="card mb-12">
+            <div class="card-title mb-12">Payment gateway</div>
+            <div class="form-group">
+              <label class="form-label">UPI ID</label>
+              <input type="text" class="form-input" value="3ascomplex@upi">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Gateway provider</label>
+              <select class="form-select">
+                <option>Razorpay</option>
+                <option>PayU</option>
+                <option>CCAvenue</option>
+                <option>Manual QR only</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">API key</label>
+              <input type="password" class="form-input" value="rzp_live_••••••••••••">
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card mb-12">
+            <div class="card-title mb-12">Society info</div>
+            <div class="form-group">
+              <label class="form-label">Society name</label>
+              <input type="text" class="form-input" value="3As Complex — Sunrise Tower">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Address</label>
+              <textarea class="form-textarea" style="min-height:60px">Plot 12, Sector 7, Pune, Maharashtra 411001</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact email</label>
+              <input type="email" class="form-input" value="admin@3ascomplex.in">
+            </div>
+          </div>
+
+          <div class="card mb-12">
+            <div class="card-title mb-12">Notification settings</div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-title">Bill generated</div><div class="setting-desc">Push notification when monthly bills are created</div></div>
+              <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-title">Payment verified</div><div class="setting-desc">Notify resident when payment is confirmed</div></div>
+              <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-title">Complaint updates</div><div class="setting-desc">Notify resident on status changes</div></div>
+              <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><div class="setting-title">Overdue reminders</div><div class="setting-desc">Auto-reminder at 3, 7, 15 days overdue</div></div>
+              <label class="toggle"><input type="checkbox"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-full" onclick="saveSettings()">Save all settings</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let currentRole = 'resident';
+let notifOpen = false;
+
+const pageTitles = {
+  'r-dashboard': 'Dashboard', 'r-bills': 'My bills', 'r-payment': 'Pay now',
+  'r-complaints': 'Complaints', 'r-notices': 'Notices', 'r-profile': 'Profile',
+  'm-overview': 'Management overview', 'm-verify': 'Verify payments',
+  'm-complaints': 'All complaints', 'm-notices': 'Post notices',
+  'a-dashboard': 'Admin dashboard', 'a-users': 'Users', 'a-properties': 'Properties',
+  'a-billing': 'Generate bills', 'a-reports': 'MIS reports', 'a-settings': 'Settings'
+};
+
+const roleConfig = {
+  resident: { av: 'RK', avCls: 'av-blue', name: 'Rajesh Kumar', role: 'Resident · Unit 4B', defaultPage: 'r-dashboard', navId: 'nav-resident' },
+  mgmt: { av: 'PM', avCls: 'av-amber', name: 'Priya Menon', role: 'Management committee', defaultPage: 'm-overview', navId: 'nav-mgmt' },
+  admin: { av: 'SA', avCls: 'av-purple', name: 'Suresh Admin', role: 'Administrator', defaultPage: 'a-dashboard', navId: 'nav-admin' }
+};
+
+function setRole_UNUSED(role) { /* replaced by consolidated version below */ }
+
+function nav_UNUSED(pageId) { /* replaced by consolidated version below */ }
+
+function showToast(msg, type = 'success', sub = '') {
+  const icons = { success: '✓', warning: '⚠', error: '✕', info: 'ℹ' };
+  const container = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.innerHTML = `<div class="toast-icon">${icons[type]}</div><div><div class="toast-msg">${msg}</div>${sub ? `<div class="toast-sub">${sub}</div>` : ''}</div><button class="toast-close" onclick="this.parentElement.remove()">×</button>`;
+  container.appendChild(t);
+  setTimeout(() => { if (t.parentElement) t.remove(); }, 3500);
+}
+
+function toggleNotif() {
+  notifOpen = !notifOpen;
+  document.getElementById('notif-panel').classList.toggle('open', notifOpen);
+  document.getElementById('notif-dot').style.display = notifOpen ? 'none' : '';
+}
+
+function markAllRead() {
+  document.querySelectorAll('.notif-bullet').forEach(b => b.style.background = 'var(--slate-300)');
+  document.getElementById('notif-dot').style.display = 'none';
+  showToast('All notifications marked as read', 'success');
+  toggleNotif();
+}
+
+document.addEventListener('click', (e) => {
+  const panel = document.getElementById('notif-panel');
+  const btn = e.target.closest('.notif-btn');
+  if (!btn && !panel.contains(e.target) && notifOpen) toggleNotif();
+});
+
+function simulateUpload() {
+  const zone = document.getElementById('upload-zone');
+  const icon = document.getElementById('upload-icon');
+  const text = document.getElementById('upload-text');
+  zone.classList.add('uploaded');
+  icon.textContent = '✅';
+  text.textContent = 'payment_screenshot.jpg uploaded';
+  document.getElementById('utr-input').value = 'TXN98765432';
+  showToast('Screenshot uploaded', 'success', 'payment_screenshot.jpg · 1.2 MB');
+}
+
+function submitPayment() {
+  const utr = document.getElementById('utr-input').value.trim();
+  if (!utr) { showToast('Enter UTR / transaction ID', 'warning'); return; }
+  document.getElementById('pay-flow-step1').style.display = 'none';
+  document.getElementById('pay-flow-success').style.display = 'block';
+  showToast('Payment submitted for verification', 'success', 'UTR ' + utr + ' received');
+}
+
+function resetPayment() {
+  document.getElementById('pay-flow-step1').style.display = '';
+  document.getElementById('pay-flow-success').style.display = 'none';
+  document.getElementById('upload-zone').classList.remove('uploaded');
+  document.getElementById('upload-icon').textContent = '📎';
+  document.getElementById('upload-text').textContent = 'Click to upload payment screenshot or drag & drop';
+  document.getElementById('utr-input').value = '';
+}
+
+function copyUPI() {
+  navigator.clipboard?.writeText('3ascomplex@upi').catch(() => {});
+  showToast('UPI ID copied to clipboard', 'success');
+}
+
+function downloadBill() {
+  showToast('Bill PDF generated', 'success', 'BILL-JUN-2025-4B.pdf ready to download');
+}
+
+let complaintFormVisible = false;
+function toggleComplaintForm() {
+  complaintFormVisible = !complaintFormVisible;
+  document.getElementById('complaint-form-card').style.display = complaintFormVisible ? 'block' : 'none';
+}
+
+function submitComplaint() {
+  showToast('Complaint #CMP-047 raised', 'success', 'You\'ll be notified on status updates');
+  document.getElementById('complaint-form-card').style.display = 'none';
+  complaintFormVisible = false;
+}
+
+function verifyPayment(id, action) {
+  const badge = document.getElementById('pv-' + id + '-badge');
+  const actions = document.getElementById('pv-' + id + '-actions');
+  if (action === 'verify') {
+    badge.className = 'badge b-green';
+    badge.textContent = 'Verified';
+    actions.innerHTML = '<span class="text-muted" style="font-size:12px">Verified · Resident notified via push notification</span>';
+    showToast('Payment verified', 'success', 'Resident notified');
+  } else {
+    badge.className = 'badge b-red';
+    badge.textContent = 'Rejected';
+    actions.innerHTML = '<span class="text-muted" style="font-size:12px">Rejected · Resident asked to resubmit</span>';
+    showToast('Payment rejected', 'error', 'Resident notified to resubmit');
+  }
+}
+
+function assignComplaint(id) {
+  showToast('Complaint #CMP-' + id + ' assigned to maintenance team', 'success', 'Push notification sent to resident');
+}
+
+function resolveComplaint(id) {
+  showToast('Complaint #CMP-' + id + ' marked as resolved', 'success', 'Resident will be notified');
+}
+
+function filterComplaints(filter) {
+  ['all', 'open', 'resolved'].forEach(f => {
+    const btn = document.getElementById('cf-' + f);
+    btn.style.background = f === filter ? 'var(--blue-600)' : '';
+    btn.style.color = f === filter ? 'white' : '';
+    btn.style.borderColor = f === filter ? 'var(--blue-600)' : '';
+  });
+  document.querySelectorAll('.complaint-row').forEach(row => {
+    if (filter === 'all') { row.style.display = ''; }
+    else if (filter === 'open') { row.style.display = row.classList.contains('open-row') ? '' : 'none'; }
+    else { row.style.display = row.classList.contains('resolved-row') ? '' : 'none'; }
+  });
+}
+
+function sendReminder(name) {
+  showToast('Reminder sent to ' + name, 'success', 'SMS + push notification delivered');
+}
+
+function publishNotice() {
+  showToast('Notice published successfully', 'success', 'FCM push sent to all 48 registered devices');
+}
+
+function generateBills() {
+  showToast('48 bills generated for July 2025', 'success', 'Push notifications sent to all residents');
+}
+
+function addUserModal() {
+  document.getElementById('modal-title').textContent = 'Add new user';
+  document.getElementById('modal-desc').textContent = 'Enter mobile number and unit details. A welcome SMS with login credentials will be sent automatically.';
+  document.getElementById('modal-confirm').textContent = 'Add user';
+  document.getElementById('modal-confirm').onclick = () => { closeModal(); showToast('User added', 'success', 'Welcome SMS sent with login credentials'); };
+  document.getElementById('modal').classList.add('open');
+}
+
+function activateUser(name) {
+  showToast(name + ' account activated', 'success', 'User can now log in to the app');
+}
+
+function saveSettings() {
+  showToast('Settings saved', 'success', 'All changes applied immediately');
+}
+
+function updatePenaltyPreview() {
+  const rate = parseFloat(document.getElementById('penalty-rate').value) || 0;
+  const penalty = (2000 * (rate / 100) * 45).toFixed(2);
+  document.getElementById('pv-rate').textContent = rate + '%';
+  document.getElementById('pv-result').textContent = '₹' + penalty;
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+document.getElementById('modal').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+
+// ═══════════════ LOGIN LOGIC ═══════════════
+
+const demoAccounts = {
+  '9876543210': { role: 'resident', name: 'Rajesh Kumar', unit: 'Unit 4B', display: '+91 98765 43210' },
+  '8765432109': { role: 'mgmt',     name: 'Priya Menon',  unit: 'Management committee', display: '+91 87654 32109' },
+  '7654321098': { role: 'admin',    name: 'Suresh Admin', unit: 'Administrator', display: '+91 76543 21098' },
+};
+
+let loginMobile = '';
+let loginTargetRole = 'resident';
+let otpTimer = null;
+
+function nextToPassword() {
+  const mobile = document.getElementById('mobile-input').value.trim();
+  const err = document.getElementById('mobile-error');
+  if (mobile.length !== 10) { err.classList.add('show'); return; }
+  const account = demoAccounts[mobile];
+  if (!account) { err.classList.add('show'); return; }
+  err.classList.remove('show');
+  loginMobile = mobile;
+  loginTargetRole = account.role;
+  document.getElementById('pw-subtitle').innerHTML = `Signing in as <strong>${account.name}</strong> — ${account.display}`;
+  document.getElementById('otp-subtitle').innerHTML = `4-digit code sent to <strong>${account.display}</strong>`;
+  goLoginStep('ls-password');
+  setTimeout(() => document.getElementById('pw-input').focus(), 220);
+}
+
+function doLogin() {
+  const pw = document.getElementById('pw-input').value;
+  const err = document.getElementById('pw-error');
+  if (pw !== 'demo1234') { err.classList.add('show'); shakeInput('pw-input'); return; }
+  err.classList.remove('show');
+  startLoginLoading(loginTargetRole);
+}
+
+function togglePW() {
+  const inp = document.getElementById('pw-input');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function goLoginStep(stepId) {
+  document.querySelectorAll('.login-step').forEach(s => s.classList.remove('active'));
+  document.getElementById(stepId).classList.add('active');
+  if (stepId === 'ls-otp') startOTPTimer();
+}
+
+function otpNext(el, nextId) {
+  el.classList.toggle('filled', el.value !== '');
+  if (el.value && nextId) document.getElementById(nextId).focus();
+  if (!nextId && el.value) verifyOTP();
+}
+
+function otpKey(e, el, prevId, nextId) {
+  if (e.key === 'Backspace' && !el.value && prevId) document.getElementById(prevId).focus();
+  if (e.key === 'ArrowLeft' && prevId) document.getElementById(prevId).focus();
+  if (e.key === 'ArrowRight' && nextId) document.getElementById(nextId).focus();
+}
+
+function verifyOTP() {
+  const otp = ['otp1','otp2','otp3','otp4'].map(id => document.getElementById(id).value).join('');
+  const err = document.getElementById('otp-error');
+  if (otp !== '1234') {
+    err.classList.add('show');
+    ['otp1','otp2','otp3','otp4'].forEach(id => { const el = document.getElementById(id); el.classList.remove('filled'); el.value = ''; });
+    document.getElementById('otp1').focus();
+    return;
+  }
+  err.classList.remove('show');
+  goLoginStep('ls-newpw');
+}
+
+function setNewPassword() {
+  const p1 = document.getElementById('newpw1').value;
+  const p2 = document.getElementById('newpw2').value;
+  if (p1.length < 8) { showToast('Password must be at least 8 characters', 'warning'); return; }
+  if (p1 !== p2) { showToast('Passwords do not match', 'warning'); return; }
+  startLoginLoading(loginTargetRole);
+}
+
+function startOTPTimer() {
+  if (otpTimer) clearInterval(otpTimer);
+  let secs = 30;
+  document.getElementById('otp-timer').textContent = secs;
+  document.getElementById('resend-area').innerHTML = `Resend code in <span id="otp-timer">${secs}</span>s`;
+  otpTimer = setInterval(() => {
+    secs--;
+    const el = document.getElementById('otp-timer');
+    if (el) el.textContent = secs;
+    if (secs <= 0) {
+      clearInterval(otpTimer);
+      const area = document.getElementById('resend-area');
+      if (area) area.innerHTML = `<span class="resend-link" onclick="startOTPTimer(); showToast('OTP resent','info','Check your SMS')">Resend OTP</span>`;
+    }
+  }, 1000);
+}
+
+function startLoginLoading(role) {
+  goLoginStep('ls-loading');
+  const bar = document.getElementById('login-progress-bar');
+  const msg = document.getElementById('login-loading-msg');
+  const sub = document.getElementById('login-loading-sub');
+  const anim = document.getElementById('login-anim');
+  const steps = [
+    { w: '25%', msg: 'Authenticating…', sub: 'Checking credentials' },
+    { w: '55%', msg: 'Loading your data…', sub: 'Fetching bills and notifications' },
+    { w: '85%', msg: 'Almost ready…', sub: 'Personalising your dashboard' },
+    { w: '100%', msg: 'Welcome!', sub: 'Taking you in…' },
+  ];
+  let i = 0;
+  const tick = () => {
+    if (i >= steps.length) {
+      anim.textContent = '✅';
+      setTimeout(() => enterApp(role), 400);
+      return;
+    }
+    const s = steps[i++];
+    bar.style.width = s.w;
+    msg.textContent = s.msg;
+    sub.textContent = s.sub;
+    setTimeout(tick, 550);
+  };
+  setTimeout(tick, 100);
+}
+
+function enterApp_UNUSED(role) { /* replaced by consolidated version below */ }
+
+function quickLogin(role) {
+  loginTargetRole = role;
+  const mobileMap = { resident: '9876543210', mgmt: '8765432109', admin: '7654321098' };
+  loginMobile = mobileMap[role];
+  startLoginLoading(role);
+}
+
+// Add sign-out to profile page (hooks to show login screen again)
+function signOut() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('main-shell').style.display = 'none';
+  goLoginStep('ls-mobile');
+  document.getElementById('mobile-input').value = '';
+  document.getElementById('pw-input').value = '';
+  document.getElementById('pw-error').classList.remove('show');
+  document.getElementById('mobile-error').classList.remove('show');
+}
+
+function shakeInput(id) {
+  const el = document.getElementById(id);
+  el.style.borderColor = 'var(--red-500)';
+  el.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}], {duration:300});
+  setTimeout(() => el.style.borderColor = '', 600);
+}
+
+// ═══════════════ MOBILE NAV ═══════════════
+
+const bottomNavConfig = {
+  resident: [
+    { label:'Home',      page:'r-dashboard',  icon:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
+    { label:'Bills',     page:'r-bills',      icon:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>', badge:1 },
+    { label:'Pay',       page:'r-payment',    icon:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>' },
+    { label:'Issues',    page:'r-complaints', icon:'<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>' },
+    { label:'More',      page:'__drawer__',   icon:'<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>' },
+  ],
+  mgmt: [
+    { label:'Overview',  page:'m-overview',   icon:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
+    { label:'Verify',    page:'m-verify',     icon:'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>', badge:3 },
+    { label:'Complaints',page:'m-complaints', icon:'<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>', badge:5 },
+    { label:'Notices',   page:'m-notices',    icon:'<path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>' },
+    { label:'More',      page:'__drawer__',   icon:'<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>' },
+  ],
+  admin: [
+    { label:'Dashboard', page:'a-dashboard',  icon:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
+    { label:'Users',     page:'a-users',      icon:'<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>' },
+    { label:'Billing',   page:'a-billing',    icon:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
+    { label:'Reports',   page:'a-reports',    icon:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>' },
+    { label:'More',      page:'__drawer__',   icon:'<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>' },
+  ],
+};
+
+const drawerNavConfig = {
+  resident: [
+    { label:'Dashboard',  page:'r-dashboard',  icon:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
+    { label:'My bills',   page:'r-bills',      icon:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>', badge:1 },
+    { label:'Pay now',    page:'r-payment',    icon:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>' },
+    { label:'Complaints', page:'r-complaints', icon:'<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>' },
+    { label:'Notices',    page:'r-notices',    icon:'<path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>', badge:2 },
+    { label:'Profile',    page:'r-profile',    icon:'<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>' },
+  ],
+  mgmt: [
+    { label:'Overview',   page:'m-overview',   icon:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
+    { label:'Verify payments', page:'m-verify', icon:'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>', badge:3 },
+    { label:'All complaints',  page:'m-complaints', icon:'<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>', badge:5 },
+    { label:'Post notices',    page:'m-notices',    icon:'<path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>' },
+  ],
+  admin: [
+    { label:'Dashboard',  page:'a-dashboard',  icon:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' },
+    { label:'Users',      page:'a-users',      icon:'<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>' },
+    { label:'Properties', page:'a-properties', icon:'<path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>' },
+    { label:'Generate bills', page:'a-billing', icon:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
+    { label:'MIS reports', page:'a-reports',   icon:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>' },
+    { label:'Settings',   page:'a-settings',   icon:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>' },
+  ],
+};
+
+function buildBottomNav(role) {
+  const items = bottomNavConfig[role] || [];
+  const inner = document.getElementById('bottom-nav-inner');
+  if (!inner) return;
+  inner.innerHTML = items.map(item => `
+    <button class="bn-item" id="bn-${item.page}" onclick="${item.page === '__drawer__' ? 'openDrawer()' : `nav('${item.page}');closeDrawer()`}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">${item.icon}</svg>
+      ${item.label}
+      ${item.badge ? `<span class="bn-badge">${item.badge}</span>` : ''}
+    </button>
+  `).join('');
+}
+
+function buildDrawerNav(role) {
+  const items = drawerNavConfig[role] || [];
+  const el = document.getElementById('drawer-nav-content');
+  if (!el) return;
+  el.innerHTML = `<div class="nav-section">` + items.map(item => `
+    <button class="nav-item" id="dn-${item.page}" onclick="nav('${item.page}');closeDrawer()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;flex-shrink:0">${item.icon}</svg>
+      ${item.label}
+      ${item.badge ? `<span class="nav-badge" style="background:var(--${item.badge > 1 ? 'red' : 'blue'}-500)">${item.badge}</span>` : ''}
+    </button>
+  `).join('') + `</div>`;
+}
+
+function syncDrawerRoleBtns(role) {
+  ['resident','mgmt','admin'].forEach(r => {
+    const b = document.getElementById('drawer-rb-' + r);
+    if (b) b.classList.toggle('active', r === role);
+  });
+}
+
+function openDrawer() {
+  document.getElementById('drawer-overlay').classList.add('open');
+  document.getElementById('mobile-drawer').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDrawer() {
+  document.getElementById('drawer-overlay').classList.remove('open');
+  document.getElementById('mobile-drawer').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ── Consolidated nav / setRole / enterApp (mobile-aware) ──
+function nav(pageId) {
+  // Core nav logic (inlined to avoid recursion)
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const pg = document.getElementById(pageId);
+  if (pg) pg.classList.add('active');
+  document.getElementById('topbar-title').textContent = pageTitles[pageId] || '';
+  const navId = roleConfig[currentRole].navId;
+  document.querySelectorAll('#' + navId + ' .nav-item').forEach(item => {
+    if (item.getAttribute('onclick') && item.getAttribute('onclick').includes(pageId)) item.classList.add('active');
+  });
+  if (notifOpen) toggleNotif();
+  // update bottom nav active
+  document.querySelectorAll('.bn-item').forEach(b => b.classList.remove('active'));
+  const bn = document.getElementById('bn-' + pageId);
+  if (bn) bn.classList.add('active');
+  // update drawer nav active
+  document.querySelectorAll('#drawer-nav-content .nav-item').forEach(b => b.classList.remove('active'));
+  const dn = document.getElementById('dn-' + pageId);
+  if (dn) dn.classList.add('active');
+}
+
+function setRole(role) {
+  // Core setRole logic (inlined to avoid recursion)
+  currentRole = role;
+  const cfg = roleConfig[role];
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  event && event.target && event.target.classList && event.target.classList.add('active');
+  document.getElementById('sidebar-av').textContent = cfg.av;
+  document.getElementById('sidebar-av').className = 'avatar ' + cfg.avCls;
+  document.getElementById('sidebar-name').textContent = cfg.name;
+  document.getElementById('sidebar-role').textContent = cfg.role;
+  ['nav-resident', 'nav-mgmt', 'nav-admin'].forEach(id => document.getElementById(id).style.display = 'none');
+  document.getElementById(cfg.navId).style.display = 'block';
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const fp = document.getElementById(cfg.defaultPage);
+  if (fp) fp.classList.add('active');
+  document.getElementById('topbar-title').textContent = pageTitles[cfg.defaultPage] || '';
+  const firstNav = document.querySelector('#' + cfg.navId + ' .nav-item');
+  if (firstNav) firstNav.classList.add('active');
+  // mobile navs
+  buildBottomNav(role);
+  buildDrawerNav(role);
+  syncDrawerRoleBtns(role);
+  const dav = document.getElementById('drawer-av');
+  if (dav) { dav.textContent = cfg.av; dav.className = 'avatar ' + cfg.avCls; }
+  const dn2 = document.getElementById('drawer-name');
+  if (dn2) dn2.textContent = cfg.name;
+  const dr = document.getElementById('drawer-role');
+  if (dr) dr.textContent = cfg.role;
+}
+
+function enterApp(role) {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('main-shell').style.display = 'flex';
+  currentRole = role;
+  const cfg = roleConfig[role];
+  // Update topbar role buttons
+  const roleBtns = document.querySelectorAll('.role-btn');
+  roleBtns.forEach(b => b.classList.remove('active'));
+  const roleMap = { resident: 0, mgmt: 1, admin: 2 };
+  if (roleBtns[roleMap[role]]) roleBtns[roleMap[role]].classList.add('active');
+  // Sidebar
+  document.getElementById('sidebar-av').textContent = cfg.av;
+  document.getElementById('sidebar-av').className = 'avatar ' + cfg.avCls;
+  document.getElementById('sidebar-name').textContent = cfg.name;
+  document.getElementById('sidebar-role').textContent = cfg.role;
+  ['nav-resident','nav-mgmt','nav-admin'].forEach(id => document.getElementById(id).style.display = 'none');
+  document.getElementById(cfg.navId).style.display = 'block';
+  // Navigate to default page
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const fp = document.getElementById(cfg.defaultPage);
+  if (fp) fp.classList.add('active');
+  document.getElementById('topbar-title').textContent = pageTitles[cfg.defaultPage] || '';
+  const firstNav = document.querySelector('#' + cfg.navId + ' .nav-item');
+  if (firstNav) firstNav.classList.add('active');
+  // Mobile navs
+  buildBottomNav(role);
+  buildDrawerNav(role);
+  syncDrawerRoleBtns(role);
+  const dav = document.getElementById('drawer-av');
+  if (dav) { dav.textContent = cfg.av; dav.className = 'avatar ' + cfg.avCls; }
+  const dn2 = document.getElementById('drawer-name');
+  if (dn2) dn2.textContent = cfg.name;
+  const dr = document.getElementById('drawer-role');
+  if (dr) dr.textContent = cfg.role;
+  showToast('Signed in as ' + cfg.name, 'success', cfg.role);
+}
+</script>
+</body>
+</html>
